@@ -1,0 +1,455 @@
+{
+  "info": {
+    "name": "ReLoop API (Phase 07/08)",
+    "description": "Enveloped /api/v1 collection. Set baseUrl, token and orgId first. Mutations that support Idempotency-Key include the header.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:8000" },
+    { "key": "token", "value": "{{devToken}}" },
+    { "key": "orgId", "value": "{{organisationId}}" },
+    { "key": "listingId", "value": "" },
+    { "key": "requirementId", "value": "" },
+    { "key": "exchangeId", "value": "" },
+    { "key": "shipmentId", "value": "" },
+    { "key": "inquiryId", "value": "" },
+    { "key": "documentId", "value": "" },
+    { "key": "matchId", "value": "" },
+    { "key": "alternativeId", "value": "" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "Identity",
+      "item": [
+        {
+          "name": "Current user",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/v1/me" }
+        },
+        {
+          "name": "Update profile",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"full_name\": \"Asha Rao\"}" },
+            "url": "{{baseUrl}}/api/v1/me"
+          }
+        },
+        {
+          "name": "Create organisation",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"Belagavi Precision Castings\", \"industry\": \"Foundry & Metallurgy\", \"org_role\": \"both\", \"city\": \"Belagavi\", \"state\": \"Karnataka\", \"latitude\": 15.8497, \"longitude\": 74.4977, \"material_category_codes\": [\"mineral_fines\"]}"
+            },
+            "url": "{{baseUrl}}/api/v1/organisations"
+          }
+        },
+        {
+          "name": "Organisation members (paged)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/organisations/{{orgId}}/members?page=1&page_size=20"
+          }
+        },
+        {
+          "name": "Audit history (paged)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/organisations/{{orgId}}/audit-events?page=1&page_size=50"
+          }
+        },
+        {
+          "name": "Verification review (platform reviewer)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\": \"verified\", \"reason\": \"Registration document checked.\"}"
+            },
+            "url": "{{baseUrl}}/api/v1/organisations/{{orgId}}/verification-review"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Inventory and marketplace",
+      "item": [
+        {
+          "name": "List inventory (paged)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "X-Organisation-Id", "value": "{{orgId}}" }],
+            "url": "{{baseUrl}}/api/v1/inventory?page=1&page_size=20&sort=-updated_at"
+          }
+        },
+        {
+          "name": "Create inventory item",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-Organisation-Id", "value": "{{orgId}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\": \"Foundry Silica Sand\", \"category_code\": \"mineral_fines\", \"quantity\": \"42.0000\", \"unit_code\": \"mt\", \"location_text\": \"Udyambag, Belagavi\", \"properties\": {\"SiO2\": \"96.4%\"}}"
+            },
+            "url": "{{baseUrl}}/api/v1/inventory"
+          }
+        },
+        {
+          "name": "Create listing",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-Organisation-Id", "value": "{{orgId}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"inventory_item_id\": \"{{inventoryItemId}}\"}"
+            },
+            "url": "{{baseUrl}}/api/v1/listings"
+          }
+        },
+        {
+          "name": "Publish listing",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "X-Organisation-Id", "value": "{{orgId}}" }],
+            "url": "{{baseUrl}}/api/v1/listings/{{listingId}}/publish"
+          }
+        },
+        {
+          "name": "Marketplace (paged)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "X-Organisation-Id", "value": "{{orgId}}" }],
+            "url": "{{baseUrl}}/api/v1/listings?page=1&page_size=20&category=mineral_fines"
+          }
+        },
+        {
+          "name": "Submit inquiry",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-Organisation-Id", "value": "{{orgId}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"requested_quantity\": \"15\", \"message\": \"Trial batch for paver production.\"}"
+            },
+            "url": "{{baseUrl}}/api/v1/listings/{{listingId}}/inquiries"
+          }
+        },
+        {
+          "name": "Inquiry transition",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "X-Organisation-Id", "value": "{{orgId}}" },
+              { "key": "Idempotency-Key", "value": "inquiry-review-1" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"status\": \"reviewed\"}" },
+            "url": "{{baseUrl}}/api/v1/inquiries/{{inquiryId}}/status"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Requirements, matches and alternatives",
+      "item": [
+        {
+          "name": "Create requirement",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-Organisation-Id", "value": "{{orgId}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\": \"Precast silica sand requirement\", \"category_code\": \"mineral_fines\", \"quantity_min\": \"10\", \"quantity_max\": \"40\", \"unit_code\": \"mt\", \"max_distance_km\": 25, \"required_properties\": {\"SiO2\": \">= 92%\"}, \"acceptable_alternatives\": [\"quarry dust\"]}"
+            },
+            "url": "{{baseUrl}}/api/v1/requirements"
+          }
+        },
+        {
+          "name": "Requirement matches (paged)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "X-Organisation-Id", "value": "{{orgId}}" }],
+            "url": "{{baseUrl}}/api/v1/requirements/{{requirementId}}/matches?page=1&page_size=20"
+          }
+        },
+        {
+          "name": "Recompute matches",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "X-Organisation-Id", "value": "{{orgId}}" }],
+            "url": "{{baseUrl}}/api/v1/requirements/{{requirementId}}/matches/recompute"
+          }
+        },
+        {
+          "name": "Match status",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-Organisation-Id", "value": "{{orgId}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"status\": \"accepted\"}" },
+            "url": "{{baseUrl}}/api/v1/matches/{{matchId}}/status"
+          }
+        },
+        {
+          "name": "Alternative suggestions",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "X-Organisation-Id", "value": "{{orgId}}" }],
+            "url": "{{baseUrl}}/api/v1/requirements/{{requirementId}}/alternatives"
+          }
+        },
+        {
+          "name": "Curate alternative",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-Organisation-Id", "value": "{{orgId}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"category_code\": \"mineral_fines\", \"name\": \"Quarry dust\", \"known_properties\": {}, \"approved\": true}"
+            },
+            "url": "{{baseUrl}}/api/v1/alternatives"
+          }
+        },
+        {
+          "name": "Suppress alternative",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "X-Organisation-Id", "value": "{{orgId}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"suppressed\": true, \"note\": \"Unverified assay.\"}" },
+            "url": "{{baseUrl}}/api/v1/alternatives/{{alternativeId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Exchanges, shipments and traceability",
+      "item": [
+        {
+          "name": "Create exchange (idempotent)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-Organisation-Id", "value": "{{orgId}}" },
+              { "key": "Idempotency-Key", "value": "create-exchange-1" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"listing_id\": \"{{listingId}}\", \"quantity\": \"18\", \"receiver_organisation_id\": \"{{receiverOrgId}}\", \"shipment\": {\"carrier_name\": \"Regional Flatbed Fleet\", \"origin_text\": \"Udyambag\", \"destination_text\": \"Kakati\"}}"
+            },
+            "url": "{{baseUrl}}/api/v1/exchanges"
+          }
+        },
+        {
+          "name": "Exchange detail",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "X-Organisation-Id", "value": "{{orgId}}" }],
+            "url": "{{baseUrl}}/api/v1/exchanges/{{exchangeId}}"
+          }
+        },
+        {
+          "name": "Exchange transition (idempotent)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-Organisation-Id", "value": "{{orgId}}" },
+              { "key": "Idempotency-Key", "value": "exchange-accept-1" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"to_status\": \"accepted\"}" },
+            "url": "{{baseUrl}}/api/v1/exchanges/{{exchangeId}}/transition"
+          }
+        },
+        {
+          "name": "Shipments (paged)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "X-Organisation-Id", "value": "{{orgId}}" }],
+            "url": "{{baseUrl}}/api/v1/shipments?page=1&page_size=20"
+          }
+        },
+        {
+          "name": "Shipment transition (idempotent)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-Organisation-Id", "value": "{{orgId}}" },
+              { "key": "Idempotency-Key", "value": "shipment-transit-1" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"to_status\": \"in_transit\"}" },
+            "url": "{{baseUrl}}/api/v1/shipments/{{shipmentId}}/transition"
+          }
+        },
+        {
+          "name": "Traceability feed (paged)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "X-Organisation-Id", "value": "{{orgId}}" }],
+            "url": "{{baseUrl}}/api/v1/traceability?page=1&page_size=50"
+          }
+        },
+        {
+          "name": "Correct traceability event",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-Organisation-Id", "value": "{{orgId}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"reason\": \"Carrier reference corrected.\", \"detail\": \"Reference re-issued by carrier.\"}"
+            },
+            "url": "{{baseUrl}}/api/v1/exchanges/{{exchangeId}}/traceability/{{eventId}}/corrections"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Documents and extraction",
+      "item": [
+        {
+          "name": "List documents (paged)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "X-Organisation-Id", "value": "{{orgId}}" }],
+            "url": "{{baseUrl}}/api/v1/documents?page=1&page_size=20"
+          }
+        },
+        {
+          "name": "Extract from text",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-Organisation-Id", "value": "{{orgId}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"text\": \"Material name: Silica sand\\nSample ID: SS-204\\nTest date: 12/11/2026\\nLaboratory: Belagavi Materials Lab\\nSiO2: 96.4%\"}"
+            },
+            "url": "{{baseUrl}}/api/v1/documents/{{documentId}}/extraction/text"
+          }
+        },
+        {
+          "name": "Read extraction",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "X-Organisation-Id", "value": "{{orgId}}" }],
+            "url": "{{baseUrl}}/api/v1/documents/{{documentId}}/extraction"
+          }
+        },
+        {
+          "name": "Review extraction",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-Organisation-Id", "value": "{{orgId}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"approve\": true, \"corrections\": {\"sample_id\": \"SS-204-A\"}, \"notes\": \"Checked against the signed report.\"}"
+            },
+            "url": "{{baseUrl}}/api/v1/documents/{{documentId}}/extraction/review"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Assistant, impact and logistics",
+      "item": [
+        {
+          "name": "Ask assistant",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-Organisation-Id", "value": "{{orgId}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"message\": \"What silica sand stock do we have?\"}"
+            },
+            "url": "{{baseUrl}}/api/v1/assistant/ask"
+          }
+        },
+        {
+          "name": "Impact summary",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "X-Organisation-Id", "value": "{{orgId}}" }],
+            "url": "{{baseUrl}}/api/v1/impact/summary"
+          }
+        },
+        {
+          "name": "Impact records (paged)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "X-Organisation-Id", "value": "{{orgId}}" }],
+            "url": "{{baseUrl}}/api/v1/impact/records?page=1&page_size=20"
+          }
+        },
+        {
+          "name": "Route estimate",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "X-Organisation-Id", "value": "{{orgId}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"origin_lat\": 15.8497, \"origin_lon\": 74.4977, \"destination_lat\": 15.8599, \"destination_lon\": 74.5077, \"origin_label\": \"Udyambag\", \"destination_label\": \"Kakati\"}"
+            },
+            "url": "{{baseUrl}}/api/v1/logistics/estimates"
+          }
+        },
+        {
+          "name": "Consolidation suggestions",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "X-Organisation-Id", "value": "{{orgId}}" }],
+            "url": "{{baseUrl}}/api/v1/logistics/consolidation-suggestions"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Health",
+      "item": [
+        { "name": "Liveness", "request": { "method": "GET", "url": "{{baseUrl}}/health" } },
+        { "name": "Readiness", "request": { "method": "GET", "url": "{{baseUrl}}/ready" } }
+      ]
+    }
+  ]
+}

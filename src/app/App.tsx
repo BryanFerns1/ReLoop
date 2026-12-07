@@ -15,20 +15,21 @@ import { SignUpPage } from '@/features/auth/SignUpPage';
 import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage';
 import { OnboardingPage } from '@/features/auth/OnboardingPage';
 import { AppShell } from '@/components/layout/AppShell';
+import { RequireAuth } from '@/features/app/RequireAuth';
+import { onUnauthorised } from '@/services/apiClient';
 import { DashboardPage } from '@/features/app/DashboardPage';
-import {
-  AlternativesPage,
-  AssistantPage,
-  ImpactPage,
-  InventoryPage,
-  LogisticsPage,
-  MarketplacePage,
-  MatchesPage,
-  ProfilePage,
-  SettingsPage,
-  TraceabilityPage,
-  VerificationPage,
-} from '@/features/app/WorkspacePages';
+import { MarketplacePage } from '@/features/app/MarketplacePage';
+import { InventoryPage } from '@/features/app/InventoryPage';
+import { MatchesPage } from '@/features/app/MatchesPage';
+import { VerificationPage } from '@/features/app/VerificationPage';
+import { AlternativesPage } from '@/features/app/AlternativesPage';
+import { ExchangesPage } from '@/features/app/ExchangesPage';
+import { LogisticsPage } from '@/features/app/LogisticsPage';
+import { TraceabilityPage } from '@/features/app/TraceabilityPage';
+import { ImpactPage } from '@/features/app/ImpactPage';
+import { AssistantPage } from '@/features/app/AssistantPage';
+import { SettingsPage } from '@/features/app/SettingsPage';
+import { ProfilePage } from '@/features/app/ProfilePage';
 
 const LandingSections = lazy(() => import('@/features/landing/LandingSections'));
 
@@ -84,6 +85,20 @@ function LandingPage() {
   );
 }
 
+/** Redirects to sign-in when the API reports that the session cannot be recovered. */
+function SessionWatcher() {
+  const navigate = useNavigate();
+  useEffect(
+    () =>
+      onUnauthorised(() => {
+        queryClient.clear();
+        navigate('/login', { replace: true, state: { reason: 'expired' } });
+      }),
+    [navigate]
+  );
+  return null;
+}
+
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
@@ -91,14 +106,29 @@ export function App() {
         <TooltipProvider>
           <ToastProvider>
             <BrowserRouter>
+              <SessionWatcher />
               <Routes>
                 <Route path="/" element={<LandingPage />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/sign-up" element={<SignUpPage />} />
                 <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-                <Route path="/onboarding" element={<OnboardingPage />} />
+                <Route
+                  path="/onboarding"
+                  element={
+                    <RequireAuth>
+                      <OnboardingPage />
+                    </RequireAuth>
+                  }
+                />
 
-                <Route path="/app" element={<AppShell />}>
+                <Route
+                  path="/app"
+                  element={
+                    <RequireAuth>
+                      <AppShell />
+                    </RequireAuth>
+                  }
+                >
                   <Route index element={<Navigate to="/app/dashboard" replace />} />
                   <Route path="dashboard" element={<DashboardPage />} />
                   <Route path="marketplace" element={<MarketplacePage />} />
@@ -106,6 +136,7 @@ export function App() {
                   <Route path="matches" element={<MatchesPage />} />
                   <Route path="verification" element={<VerificationPage />} />
                   <Route path="alternatives" element={<AlternativesPage />} />
+                  <Route path="exchanges" element={<ExchangesPage />} />
                   <Route path="logistics" element={<LogisticsPage />} />
                   <Route path="traceability" element={<TraceabilityPage />} />
                   <Route path="impact" element={<ImpactPage />} />

@@ -1,0 +1,16 @@
+# Build context for the API image. Keeps virtualenvs, tests, local env files
+# and generated artefacts out of the image and the build cache.
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+tests/
+docs/
+var/
+.env
+.env.*
+*.sqlite3
+*.db

@@ -1,0 +1,8 @@
+Laboratory: Belagavi Materials Laboratory
+Material: Foundry Silica Sand (Reclaimed)
+Sample ID: E2E-BGM-401
+Test date: 03/12/2026
+Report reference: E2E-ASSAY-401
+SiO2: 96.4%
+Moisture: 1.8%
+AFS: 52

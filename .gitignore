@@ -2,3 +2,18 @@ node_modules/
 dist/
 tsconfig.tsbuildinfo
 .DS_Store
+
+# Local configuration and secrets
+.env
+.env.local
+.env.*.local
+.env.staging
+
+# Database backups (contain tenant data)
+backups/
+backend/var/
+
+# Test output
+test-results/
+playwright-report/
+e2e-report/

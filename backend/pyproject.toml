@@ -1,0 +1,47 @@
+[project]
+name = "reloop-backend"
+version = "0.6.0"
+description = "ReLoop Belagavi circular-materials API"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi>=0.115,<1.0",
+  "uvicorn[standard]>=0.32,<1.0",
+  "gunicorn>=23.0,<24.0",
+  "sqlalchemy>=2.0.36,<2.1",
+  "alembic>=1.14,<2.0",
+  "psycopg[binary]>=3.2,<4.0",
+  "pydantic>=2.9,<3.0",
+  "pydantic-settings>=2.6,<3.0",
+  "pyjwt[crypto]>=2.10,<3.0",
+  "httpx>=0.28,<1.0",
+  "prometheus-client>=0.20,<1.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.3,<9.0",
+  "pytest-cov>=6.0,<7.0",
+  "ruff>=0.8,<1.0",
+]
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+# B008: FastAPI's Depends(...) in defaults is the framework's required idiom.
+# UP042: str+Enum is intentional for stable JSON values.
+# E501: long lines are handled by review; formatted files stay readable.
+ignore = ["B008", "UP042", "E501"]

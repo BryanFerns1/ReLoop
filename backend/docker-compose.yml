@@ -1,0 +1,43 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-reloop}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-reloop}
+      POSTGRES_DB: ${POSTGRES_DB:-reloop}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - reloop_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-reloop} -d ${POSTGRES_DB:-reloop}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    build: .
+    environment:
+      APP_ENV: ${APP_ENV:-local}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-reloop}:${POSTGRES_PASSWORD:-reloop}@db:5432/${POSTGRES_DB:-reloop}
+      AUTH_MODE: ${AUTH_MODE:-dev}
+      DEV_AUTH_SECRET: ${DEV_AUTH_SECRET:-change-me-local-dev-secret-at-least-32-chars}
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_JWT_SECRET: ${SUPABASE_JWT_SECRET:-}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
+      STORAGE_BACKEND: ${STORAGE_BACKEND:-disabled}
+      STORAGE_BUCKET: ${STORAGE_BUCKET:-material-documents}
+      ALLOWED_ORIGINS: '${ALLOWED_ORIGINS:-["http://localhost:5173","http://127.0.0.1:5173"]}'
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      LOG_JSON: ${LOG_JSON:-true}
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    ports:
+      - "${API_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  reloop_pgdata:

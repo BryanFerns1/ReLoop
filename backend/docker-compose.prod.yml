@@ -1,0 +1,85 @@
+# Production stack: managed PostgreSQL, containerised API, no local DB.
+#
+#   cp .env.production.example .env.production   # fill in production values
+#   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+#
+# Requirements:
+#   - Managed PostgreSQL (Supabase, RDS, Cloud SQL, etc.) with backups and PITR
+#   - TLS termination at load balancer / reverse proxy (Caddy, Traefik, Nginx, ALB)
+#   - Secrets injected via hosting platform (not .env file in production)
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.prod
+    environment:
+      APP_ENV: production
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL}
+      AUTH_MODE: supabase
+      SUPABASE_URL: ${SUPABASE_URL:?set SUPABASE_URL}
+      SUPABASE_JWT_SECRET: ${SUPABASE_JWT_SECRET:-}
+      SUPABASE_AUDIENCE: ${SUPABASE_AUDIENCE:-authenticated}
+      STORAGE_BACKEND: supabase
+      STORAGE_BUCKET: ${STORAGE_BUCKET:-material-documents}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:?set SUPABASE_SERVICE_ROLE_KEY}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:?set ALLOWED_ORIGINS as a JSON array}
+      PLATFORM_REVIEWER_SUBJECTS: ${PLATFORM_REVIEWER_SUBJECTS:?set reviewer token subjects}
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-240}
+      SECURITY_HEADERS_ENABLED: "true"
+      HSTS_MAX_AGE_SECONDS: ${HSTS_MAX_AGE_SECONDS:-31536000}
+      AI_PROVIDER: ${AI_PROVIDER:-disabled}
+      AI_BASE_URL: ${AI_BASE_URL:-https://api.openai.com/v1}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-gpt-4o-mini}
+      AI_TIMEOUT_SECONDS: ${AI_TIMEOUT_SECONDS:-20}
+      AI_MAX_OUTPUT_TOKENS: ${AI_MAX_OUTPUT_TOKENS:-800}
+      AI_DAILY_TOKEN_BUDGET: ${AI_DAILY_TOKEN_BUDGET:-40000}
+      ROUTING_PROVIDER: ${ROUTING_PROVIDER:-disabled}
+      ROUTING_BASE_URL: ${ROUTING_BASE_URL:-https://router.project-osrm.org}
+      ROUTING_TIMEOUT_SECONDS: ${ROUTING_TIMEOUT_SECONDS:-8}
+      IMPACT_EMISSION_FACTORS: ${IMPACT_EMISSION_FACTORS:-{}}
+      LOG_JSON: "true"
+      LOG_LEVEL: INFO
+      DEBUG: "false"
+      TRUST_PROXY_HEADERS: "true"
+    command: >
+      sh -c "
+        alembic upgrade head &&
+        gunicorn -k uvicorn.workers.UvicornWorker
+        --bind 0.0.0.0:8000
+        --workers ${WEB_CONCURRENCY:-2}
+        --threads 4
+        --timeout 60
+        --graceful-timeout 30
+        --access-logfile -
+        --error-logfile -
+        app.main:app
+      "
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=4)",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 2G
+        reservations:
+          cpus: "1"
+          memory: 1G
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "5"

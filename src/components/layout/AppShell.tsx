@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import {
+  ArrowLeftRight,
   BarChart3,
   Bell,
   Bot,
@@ -26,10 +28,14 @@ import { Breadcrumbs } from '@/components/shared/Breadcrumbs';
 import { IconButton } from '@/components/ui/IconButton';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
+import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
 import { Drawer, DrawerClose, DrawerContent, DrawerTrigger } from '@/components/ui/Drawer';
 import { Dropdown, DropdownContent, DropdownItem, DropdownTrigger } from '@/components/ui/Dropdown';
-import { SAMPLE_ORGS } from '@/services/sampleData';
 import { useToast } from '@/components/ui/Toast';
+import { useWorkspace } from '@/hooks/useWorkspace';
+import { signOut } from '@/services/authApi';
+import { useSessionStore } from '@/services/session';
 
 const SIDEBAR_ITEMS = [
   { label: 'Overview', to: '/app/dashboard', icon: LayoutDashboard },
@@ -38,6 +44,7 @@ const SIDEBAR_ITEMS = [
   { label: 'AI Matches', to: '/app/matches', icon: Sparkles },
   { label: 'Verification', to: '/app/verification', icon: ShieldCheck },
   { label: 'Reuse Discovery', to: '/app/alternatives', icon: Compass },
+  { label: 'Exchanges', to: '/app/exchanges', icon: ArrowLeftRight },
   { label: 'Logistics', to: '/app/logistics', icon: Truck },
   { label: 'Traceability', to: '/app/traceability', icon: GitBranch },
   { label: 'Impact', to: '/app/impact', icon: BarChart3 },
@@ -47,15 +54,35 @@ const SIDEBAR_ITEMS = [
 
 export function AppShell() {
   const [collapsed, setCollapsed] = useState(false);
-  const [selectedOrg, setSelectedOrg] = useState(SAMPLE_ORGS[0].id);
   const [searchQuery, setSearchQuery] = useState('');
   const location = useLocation();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { me, organisations, activeOrganisation, role, canManage } = useWorkspace();
+  const setActiveOrganisationId = useSessionStore((state) => state.setActiveOrganisationId);
 
   const currentItem = SIDEBAR_ITEMS.find((item) => location.pathname.startsWith(item.to));
   const pageLabel =
     location.pathname === '/app/profile' ? 'Profile' : currentItem?.label ?? 'Workspace';
+
+  const switchOrganisation = (organisationId: string) => {
+    setActiveOrganisationId(organisationId);
+    queryClient.clear();
+    void queryClient.invalidateQueries({ queryKey: ['me'] });
+  };
+
+  const handleSignOut = async () => {
+    await signOut();
+    queryClient.clear();
+    navigate('/login', { replace: true });
+  };
+
+  const submitSearch = (event: React.FormEvent) => {
+    event.preventDefault();
+    const query = searchQuery.trim();
+    navigate(query ? `/app/marketplace?q=${encodeURIComponent(query)}` : '/app/marketplace');
+  };
 
   return (
     <div className="flex min-h-screen bg-[var(--background)] text-[var(--text-primary)]">
@@ -154,24 +181,27 @@ export function AppShell() {
           </div>
 
           <div className="flex items-center gap-2.5">
-            <div className="hidden md:block w-56">
-              <Select
-                value={selectedOrg}
-                onValueChange={setSelectedOrg}
-                options={SAMPLE_ORGS.map((o) => ({ value: o.id, label: o.name }))}
-                className="h-9 text-xs"
-              />
-            </div>
+            {organisations.length > 0 && (
+              <div className="hidden md:block w-56">
+                <Select
+                  value={activeOrganisation?.id}
+                  onValueChange={switchOrganisation}
+                  options={organisations.map((org) => ({ value: org.id, label: org.name }))}
+                  className="h-9 text-xs"
+                />
+              </div>
+            )}
 
-            <div className="relative hidden xl:block w-56">
+            <form onSubmit={submitSearch} className="relative hidden xl:block w-56">
               <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-[var(--text-secondary)]" />
               <Input
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search materials..."
                 className="h-9 pl-8 text-xs"
+                aria-label="Search marketplace"
               />
-            </div>
+            </form>
 
             <IconButton
               variant="outline"
@@ -179,8 +209,8 @@ export function AppShell() {
               label="Notifications"
               onClick={() =>
                 toast({
-                  title: 'Sample Notifications',
-                  description: 'No unread alerts in this demo workspace.',
+                  title: 'Notifications',
+                  description: 'In-app notifications are not enabled yet. Audit history is on Settings.',
                 })
               }
             >
@@ -199,14 +229,37 @@ export function AppShell() {
                 <DropdownItem onSelect={() => navigate('/app/profile')}>Profile</DropdownItem>
                 <DropdownItem onSelect={() => navigate('/app/settings')}>Settings</DropdownItem>
                 <DropdownItem onSelect={() => navigate('/')}>Landing Page</DropdownItem>
-                <DropdownItem onSelect={() => navigate('/login')}>Sign out</DropdownItem>
+                <DropdownItem onSelect={() => void handleSignOut()}>Sign out</DropdownItem>
               </DropdownContent>
             </Dropdown>
           </div>
         </header>
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8">
-          <div className="mx-auto max-w-7xl">
+          <div className="mx-auto max-w-7xl space-y-4">
+            {organisations.length === 0 && (
+              <div className="flex flex-col gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface-tertiary)] p-4 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-sm text-[var(--text-secondary)]">
+                  Your account is not part of an organisation yet, so workspace data is unavailable.
+                </p>
+                <Button size="sm" variant="primary" onClick={() => navigate('/onboarding')}>
+                  Create organisation
+                </Button>
+              </div>
+            )}
+
+            {activeOrganisation && (
+              <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-secondary)]">
+                <Badge variant="outline">{activeOrganisation.org_role}</Badge>
+                <Badge variant={activeOrganisation.verification_status === 'verified' ? 'accent' : 'outline'}>
+                  {activeOrganisation.verification_status}
+                </Badge>
+                {role && <span>Your role: {role}</span>}
+                {!canManage && <span>· Read-only actions are limited by your role</span>}
+                {me.data && <span className="ml-auto hidden sm:inline">{me.data.user.email}</span>}
+              </div>
+            )}
+
             <Outlet />
           </div>
         </main>
