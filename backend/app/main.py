@@ -23,6 +23,7 @@ from app.core.metrics import setup_metrics
 from app.core.middleware import RequestContextMiddleware
 from app.core.rate_limit import RateLimitMiddleware
 from app.integrations.storage import build_storage_client
+from app.models.base import Base
 from app.services.catalog import seed_catalog
 
 logger = logging.getLogger(__name__)
@@ -139,6 +140,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # never runs outside APP_ENV=local.
         if settings.app_env == "local":
             try:
+                Base.metadata.create_all(bind=app.state.engine)
                 factory = app.state.session_factory
                 with factory() as session:
                     seed_catalog(session)

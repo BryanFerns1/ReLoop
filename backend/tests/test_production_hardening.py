@@ -100,6 +100,7 @@ def test_production_accepts_hardened_settings():
         platform_reviewer_subjects=["reviewer-1"],
         rate_limit_per_minute=240,
         dev_auth_secret=None,
+        storage_backend="disabled",
     )
     assert settings.security_headers_enabled
     assert settings.is_production

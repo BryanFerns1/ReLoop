@@ -170,7 +170,7 @@ test.describe('Supplier to buyer exchange', () => {
     await supplier.getByRole('link', { name: 'Impact', exact: true }).click();
     await expect(supplier.getByText('10 MT').first()).toBeVisible();
     await expect(supplier.getByText('Methodology')).toBeVisible();
-    await expect(supplier.getByText('Not reported', { exact: true })).toBeVisible();
+    await expect(supplier.getByText('Not reported', { exact: true }).first()).toBeVisible();
 
     await supplierContext.close();
     await buyerContext.close();
